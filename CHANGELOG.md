@@ -8,6 +8,12 @@
   the artifact upload no longer fails, and still exits with the scan status.
 
 ## [2.2.0](https://github.com/Simthem/webauthn-kotlin/compare/v2.1.9...v2.2.0) (2026-11-27)
+- The dependency security floors move to `settings.gradle` and now also cover
+  the build classpath of every project. The Android Gradle Plugin brought Netty
+  4.1.110.Final, Guava 33.3.1, Bouncy Castle 1.79, commons-compress 1.21,
+  jose4j 0.9.5 and jdom2 2.0.6, which now resolve to Netty 4.1.138.Final, Guava
+  33.7.2, Bouncy Castle 1.86, commons-compress 1.28.0, jose4j 0.9.7 and jdom2
+  2.0.6.1.
 
 ### Features
 

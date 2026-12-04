@@ -17,3 +17,98 @@ include ':webauthn'
 include ':vault'
 include ':app'
 include ':rptest'
+
+/*
+ * Keep vulnerable transitive libraries out of every resolvable configuration, including
+ * the build classpath (Android Gradle Plugin, Kotlin plugin), Android Gradle Plugin's
+ * internal Unified Test Platform and ktlint's worker classpath. These are not packaged
+ * in the APK, but they do execute in CI, and dependency scanners are right to inspect
+ * them. A single floor also prevents one Android module silently resolving an older
+ * patch release than another.
+ */
+def floor = { String name -> providers.gradleProperty(name).get() }
+def securityFloor = { DependencyResolveDetails details ->
+    // netty-tcnative is in the same group but on its own 2.x version line, so
+    // forcing it to a 4.1 version would simply fail to resolve.
+    if (details.requested.group == "io.netty" &&
+        !details.requested.name.startsWith("netty-tcnative")) {
+        details.useVersion(floor("nettyVersion"))
+        details.because("Netty releases before 4.1.137.Final contain multiple 2026 security vulnerabilities")
+    }
+    // Only the runtime artifacts. protobuf-gradle-plugin shares this group and is
+    // versioned 0.9.x, so a group-wide force would break the build.
+    if (details.requested.group == "com.google.protobuf" &&
+        details.requested.name in [
+            "protobuf-java", "protobuf-javalite", "protobuf-java-util", "protobuf-kotlin",
+        ]) {
+        details.useVersion(floor("protobufVersion"))
+        details.because("protobuf-java releases before 3.25.5 are vulnerable to CVE-2024-7254")
+    }
+    // room-compiler drags in guava 31.1-jre on the KSP processor classpath, which
+    // still creates its temporary directories world-readable (CVE-2023-2976).
+    // Only the artifact named "guava": listenablefuture and failureaccess share
+    // the group and are versioned independently.
+    if (details.requested.group == "com.google.guava" &&
+        details.requested.name == "guava") {
+        details.useVersion(floor("guavaVersion"))
+        details.because("guava before 33.7.2 is vulnerable to GHSA-xxph-c9ww-hj94 and CVE-2023-2976")
+    }
+    // The Kotlin compiler plugins on this build resolve 2.2.10, but the UTP and
+    // KSP processor classpaths pull 1.8.21 / 1.9.0 transitively, which still have
+    // the world-readable createTempDir/createTempFile of CVE-2020-29582. Matched
+    // on the name prefix so kotlin-stdlib-common and the empty jdk7/jdk8 shims
+    // move with it; a group-wide force would also hit kotlin-compiler-embeddable
+    // and the Gradle plugin, which are versioned on their own lines.
+    if (details.requested.group == "org.jetbrains.kotlin" &&
+        details.requested.name.startsWith("kotlin-stdlib")) {
+        details.useVersion(floor("kotlinVersion"))
+        details.because("kotlin-stdlib before 2.1.0 leaks temp file contents to other local users (CVE-2020-29582)")
+    }
+    if (details.requested.group == "ch.qos.logback" &&
+        details.requested.name in ["logback-classic", "logback-core"]) {
+        details.useVersion(floor("logbackVersion"))
+        details.because("Logback 1.6.5 fixes CVE-2026-104721 and keeps classic/core aligned")
+    }
+    // Truth brings asm 9.7 on the test classpaths. The asm-* artifacts are
+    // released together, so they all move to the same version.
+    if (details.requested.group == "org.ow2.asm" &&
+        details.requested.name.startsWith("asm")) {
+        details.useVersion(floor("asmVersion"))
+        details.because("asm before 9.11 is vulnerable to CVE-2026-110257, CVE-2026-110258, CVE-2026-110260, CVE-2026-110261 and CVE-2026-110263")
+    }
+    // Pulled in by mockk-agent-android and mockk-agent-jvm.
+    if (details.requested.group == "org.objenesis" &&
+        details.requested.name == "objenesis") {
+        details.useVersion(floor("objenesisVersion"))
+        details.because("objenesis before 3.6 is vulnerable to CVE-2026-116486")
+    }
+    if (details.requested.group == "org.bouncycastle" &&
+        details.requested.name.endsWith("-jdk18on")) {
+        details.useVersion(floor("bouncyCastleVersion"))
+        details.because("Bouncy Castle before 1.85 is vulnerable to GHSA-9pwp-9qqc-pr26, GHSA-qp49-qgx5-5m26 and GHSA-wg6q-6289-32hp")
+    }
+    if (details.requested.group == "org.apache.commons" &&
+        details.requested.name == "commons-compress") {
+        details.useVersion(floor("commonsCompressVersion"))
+        details.because("commons-compress before 1.26.0 is vulnerable to CVE-2024-25710 and CVE-2024-26308")
+    }
+    if (details.requested.group == "org.bitbucket.b_c" &&
+        details.requested.name == "jose4j") {
+        details.useVersion(floor("jose4jVersion"))
+        details.because("jose4j before 0.9.6 is vulnerable to GHSA-3677-xxcr-wjqv")
+    }
+    if (details.requested.group == "org.jdom" &&
+        details.requested.name == "jdom2") {
+        details.useVersion(floor("jdom2Version"))
+        details.because("jdom2 before 2.0.6.1 is vulnerable to XXE (CVE-2021-33813)")
+    }
+}
+
+gradle.beforeProject { project ->
+    project.buildscript.configurations.configureEach {
+        resolutionStrategy.eachDependency(securityFloor)
+    }
+    project.configurations.configureEach {
+        resolutionStrategy.eachDependency(securityFloor)
+    }
+}
