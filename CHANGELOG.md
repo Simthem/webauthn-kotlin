@@ -1,3 +1,12 @@
+## [2.2.1](https://github.com/Simthem/webauthn-kotlin/compare/v2.2.0...v2.2.1) (2026-12-04)
+
+### Build
+
+- The flag tests of the CTAP2 client and the Linux provider are parenthesised
+  (`(flags and mask) != 0`), as CodeQL asks, with the same precedence as before.
+- The Snyk Code CI job writes an empty report when the scan finds nothing, so
+  the artifact upload no longer fails, and still exits with the scan status.
+
 ## [2.2.0](https://github.com/Simthem/webauthn-kotlin/compare/v2.1.9...v2.2.0) (2026-11-27)
 
 ### Features

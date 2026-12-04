@@ -39,8 +39,8 @@ class SshAuthenticator(
         val algorithm = algorithm(request.algorithm)
         require(request.handle.size < USER_ID_SIZE) { "the user ID is too long" }
         val userId = request.handle.copyOf(USER_ID_SIZE)
-        val resident = request.flags and OpenSshKeys.FLAG_RESIDENT_KEY != 0
-        val verifyRequired = request.flags and OpenSshKeys.FLAG_USER_VERIFICATION_REQUIRED != 0
+        val resident = (request.flags and OpenSshKeys.FLAG_RESIDENT_KEY) != 0
+        val verifyRequired = (request.flags and OpenSshKeys.FLAG_USER_VERIFICATION_REQUIRED) != 0
         val credentialProtection = when {
             verifyRequired -> 3
             resident -> 2

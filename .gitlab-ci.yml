@@ -248,7 +248,12 @@ snyk:
       snyk test --all-sub-projects --severity-threshold=medium
       --configuration-matching='^(releaseRuntimeClasspath|runtimeClasspath)$'
       --json-file-output=snyk-oss.json --org=themthem58
-    - snyk code test --json-file-output=snyk-code.json --org=themthem58
+    # The CLI writes no report when it finds nothing, and the artifact would then be missing.
+    - |
+      status=0
+      snyk code test --json-file-output=snyk-code.json --org=themthem58 || status=$?
+      [ -f snyk-code.json ] || echo '{"runs":[]}' > snyk-code.json
+      [ "$status" -eq 0 ] || exit "$status"
     - snyk monitor --all-sub-projects --org=themthem58 || true
   artifacts:
     when: always

@@ -186,7 +186,7 @@ object Ctap2Client {
         val keyEnd = CborBounds.end(authData, keyStart)
         val publicKey = publicKey(decodeMap(authData.copyOfRange(keyStart, keyEnd)), algorithm)
 
-        val hasExtensions = flags and AuthenticatorData.FLAG_EXTENSION_DATA != 0
+        val hasExtensions = (flags and AuthenticatorData.FLAG_EXTENSION_DATA) != 0
         if (credentialProtection == null) {
             require(!hasExtensions && keyEnd == authData.size) { "unrequested extension output" }
         } else {
@@ -235,7 +235,7 @@ object Ctap2Client {
         }
         val flags = authData[32].toInt() and 0xff
         val required = AuthenticatorData.FLAG_USER_PRESENT or AuthenticatorData.FLAG_USER_VERIFIED or extraFlags
-        require(flags and required == required) { "the phone did not verify the user" }
+        require((flags and required) == required) { "the phone did not verify the user" }
         return flags
     }
 
