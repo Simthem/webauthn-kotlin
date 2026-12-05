@@ -21,7 +21,6 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 plugins {
     id "com.android.library"
     id "org.jetbrains.kotlin.plugin.serialization" version "$kotlinVersion"
-    id "com.google.devtools.ksp" version "$kspVersion"
     id "org.jetbrains.kotlin.android"
     id "de.mannodermaus.android-junit5"
     id "org.jlleitschuh.gradle.ktlint" version "$ktlintGradleVersion"
@@ -91,19 +90,12 @@ kotlin {
     }
 }
 
-// The upstream sources are compiled as Kotlin 2.0, and so is the KSP pass over them.
-// KSP1 (ksp.useKSP2=false) appends its own -language-version 1.9 when the task runs, so
-// on those tasks the only way to keep 2.0 is to append it after, as this module always
-// did. The compiler then notes the flag was given twice, a warning that goes away with
-// KSP2 and not before. The ordinary compile tasks take the setting through the DSL.
-tasks.withType(KotlinCompile).configureEach { task ->
-    if (task.name.startsWith("ksp")) {
-        compilerOptions.freeCompilerArgs.addAll("-language-version", "2.0", "-api-version", "2.0")
-    } else {
-        compilerOptions {
-            languageVersion = KotlinVersion.KOTLIN_2_0
-            apiVersion = KotlinVersion.KOTLIN_2_0
-        }
+// The upstream sources are compiled as Kotlin 2.2, the oldest version Kotlin 2.4 supports
+// without deprecation.
+tasks.withType(KotlinCompile).configureEach {
+    compilerOptions {
+        languageVersion = KotlinVersion.KOTLIN_2_2
+        apiVersion = KotlinVersion.KOTLIN_2_2
     }
 }
 
@@ -150,12 +142,6 @@ dependencies {
 
     // androidx biometric
     implementation "androidx.biometric:biometric:$project.biometricVersion"
-
-    // Room
-    implementation "androidx.room:room-runtime:$project.roomVersion"
-    ksp "androidx.room:room-compiler:$project.roomVersion"
-    implementation "androidx.room:room-ktx:$project.roomVersion"
-    androidTestImplementation "androidx.room:room-testing:$project.roomVersion"
 
     // serialization
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:$project.kotlinxSerializationVersion"

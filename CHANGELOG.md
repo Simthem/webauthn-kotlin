@@ -6,14 +6,18 @@
   (`(flags and mask) != 0`), as CodeQL asks, with the same precedence as before.
 - The Snyk Code CI job writes an empty report when the scan finds nothing, so
   the artifact upload no longer fails, and still exits with the scan status.
-
-## [2.2.0](https://github.com/Simthem/webauthn-kotlin/compare/v2.1.9...v2.2.0) (2026-11-27)
 - The dependency security floors move to `settings.gradle` and now also cover
   the build classpath of every project. The Android Gradle Plugin brought Netty
   4.1.110.Final, Guava 33.3.1, Bouncy Castle 1.79, commons-compress 1.21,
   jose4j 0.9.5 and jdom2 2.0.6, which now resolve to Netty 4.1.138.Final, Guava
   33.7.2, Bouncy Castle 1.86, commons-compress 1.28.0, jose4j 0.9.7 and jdom2
   2.0.6.1.
+- Kotlin 2.4.21 (from 2.2.10), which fixes the build cache deserialization of
+  GHSA-r937-wjx7-w2jp. The `webauthn` module drops Room and KSP, which no source
+  used, and compiles as Kotlin 2.2 instead of 2.0, whose support is deprecated.
+  The build has no compiler warning left.
+
+## [2.2.0](https://github.com/Simthem/webauthn-kotlin/compare/v2.1.9...v2.2.0) (2026-11-27)
 
 ### Features
 

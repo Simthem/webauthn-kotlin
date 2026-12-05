@@ -492,7 +492,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 is Ctap2Protocol.Request.GetAssertion ->
                     chosen == null || RemoteRequestPolicy.maySign(request, chosen, verified)
                 Ctap2Protocol.Request.ListSshKeys -> RemoteRequestPolicy.mayList(verified)
-                else -> false
             }
             if ((HybridApprovalPolicy.requiresVerification(request) && !verified) || !allowed) {
                 hybridSession?.respond(Ctap2Protocol.error(Ctap2Protocol.STATUS_UNSUPPORTED_OPTION))
@@ -551,7 +550,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     Ctap2Protocol.Request.ListSshKeys ->
                         Ctap2Protocol.sshKeyListResponse(RemoteRequestPolicy.residentSshKeys(repository.allEntries()))
-                    else -> error("unexpected CTAP request")
                 }
             }.onSuccess { response ->
                 hybridSession?.respond(response)

@@ -44,8 +44,7 @@ def securityFloor = { DependencyResolveDetails details ->
         details.useVersion(floor("protobufVersion"))
         details.because("protobuf-java releases before 3.25.5 are vulnerable to CVE-2024-7254")
     }
-    // room-compiler drags in guava 31.1-jre on the KSP processor classpath, which
-    // still creates its temporary directories world-readable (CVE-2023-2976).
+    // The Android Gradle Plugin and its test platform bring older Guava releases.
     // Only the artifact named "guava": listenablefuture and failureaccess share
     // the group and are versioned independently.
     if (details.requested.group == "com.google.guava" &&
@@ -53,8 +52,8 @@ def securityFloor = { DependencyResolveDetails details ->
         details.useVersion(floor("guavaVersion"))
         details.because("guava before 33.7.2 is vulnerable to GHSA-xxph-c9ww-hj94 and CVE-2023-2976")
     }
-    // The Kotlin compiler plugins on this build resolve 2.2.10, but the UTP and
-    // KSP processor classpaths pull 1.8.21 / 1.9.0 transitively, which still have
+    // The Kotlin compiler plugins on this build resolve kotlinVersion, but the UTP
+    // classpaths pull 1.8.21 / 1.9.0 transitively, which still have
     // the world-readable createTempDir/createTempFile of CVE-2020-29582. Matched
     // on the name prefix so kotlin-stdlib-common and the empty jdk7/jdk8 shims
     // move with it; a group-wide force would also hit kotlin-compiler-embeddable

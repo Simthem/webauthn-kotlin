@@ -153,7 +153,7 @@ class HybridSession(
         }
     }
 
-    private fun handleMessage(message: ByteArray) = synchronized(lock) {
+    private fun handleMessage(message: ByteArray): Unit = synchronized(lock) {
         if (finished.get()) return
         val activeNoise = noise
         if (activeNoise == null) {
