@@ -33,7 +33,7 @@ def securityFloor = { DependencyResolveDetails details ->
     if (details.requested.group == "io.netty" &&
         !details.requested.name.startsWith("netty-tcnative")) {
         details.useVersion(floor("nettyVersion"))
-        details.because("Netty releases before 4.1.137.Final contain multiple 2026 security vulnerabilities")
+        details.because("Netty releases before 4.1.139.Final contain multiple 2026 security vulnerabilities")
     }
     // Only the runtime artifacts. protobuf-gradle-plugin shares this group and is
     // versioned 0.9.x, so a group-wide force would break the build.
