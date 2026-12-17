@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
     // Kotlin 2.x moved the Compose compiler into its own plugin; composeOptions is gone.
     id "org.jetbrains.kotlin.plugin.compose" version "$kotlinVersion"
     id "de.mannodermaus.android-junit5"
@@ -18,8 +17,8 @@ android {
         // /e/OS builds. The system-wide credential provider is gated at runtime instead.
         minSdk = androidMinSdk as int
         targetSdk = androidTargetSdk as int
-        versionCode = 12
-        versionName = "2.2.1"
+        versionCode = 13
+        versionName = "2.2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -56,7 +55,7 @@ android {
             // APK past 35 MB. Obfuscation stays off (see proguard-rules-debug.pro) so
             // stack traces remain readable.
             minifyEnabled = true
-            proguardFiles getDefaultProguardFile("proguard-android.txt"),
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro", "proguard-rules-debug.pro"
         }
         release {

@@ -21,7 +21,6 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 plugins {
     id "com.android.library"
     id "org.jetbrains.kotlin.plugin.serialization" version "$kotlinVersion"
-    id "org.jetbrains.kotlin.android"
     id "de.mannodermaus.android-junit5"
     id "org.jlleitschuh.gradle.ktlint" version "$ktlintGradleVersion"
 }
@@ -74,6 +73,8 @@ android {
         htmlReport = true
         xmlReport = true
         abortOnError = true
+        // Dependabot already follows the Gradle and plugin versions.
+        disable += ["AndroidGradlePluginVersion"]
     }
 
     packaging {
@@ -81,6 +82,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE.md,LICENSE-notice.md,NOTICE.md}"
         }
     }
+}
+
+base {
+    archivesName = "webauthn-kotlin"
 }
 
 kotlin {
@@ -147,10 +152,4 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:$project.kotlinxSerializationVersion"
 
     implementation "org.jetbrains.kotlin:kotlin-reflect:$project.kotlinVersion"
-}
-
-android.libraryVariants.configureEach { variant ->
-    variant.outputs.all {
-        outputFileName = "webauthn-kotlin-${variant.name}.aar"
-    }
 }

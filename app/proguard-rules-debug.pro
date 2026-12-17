@@ -11,6 +11,10 @@
 # the repository and authenticator they exercise. Release builds are unaffected.
 -keep class kotlinx.coroutines.BuildersKt { *; }
 -keep class kotlinx.coroutines.AwaitKt { *; }
+-keep class kotlin.LazyKt* { *; }
+-keep class kotlin.collections.CollectionsKt* { *; }
+-keep class kotlin.coroutines.intrinsics.IntrinsicsKt* { *; }
+-keep class kotlin.io.FilesKt* { *; }
 -keep class com.pqvault.app.data.VaultRepository { public *; }
 -keep class com.pqvault.app.data.VaultRepository$Companion { public *; }
 -keep class com.pqvault.core.webauthn.SoftwareAuthenticator { public *; }

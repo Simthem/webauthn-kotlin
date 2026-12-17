@@ -1,3 +1,21 @@
+## Unreleased
+
+### Security
+
+- The Guava floor moves to 33.8.0-jre (from 33.7.2) for CVE-2026-118042. Guava
+  only runs on the build host and is not in the APK.
+
+### Build
+
+- Android Gradle Plugin 9.1.1 (from 8.12.1) on Gradle 9.3.1. Its R8 9.1.31 reads
+  the Kotlin 2.4 metadata, which the previous R8 reported as a parsing error on
+  every shrunk build.
+- R8 now runs in full mode, the only one the plugin still supports without a
+  deprecation. Keep rules protect the Room database and the input mergers that
+  WorkManager creates by reflection. The beta APK goes from 7.9 MB to 6.7 MB.
+- android-junit5 2.0.2 and ktlint-gradle 14.2.0, which support this plugin. The
+  Kotlin Android plugin is no longer applied, the Android plugin includes it.
+
 ## [2.2.1](https://github.com/Simthem/webauthn-kotlin/compare/v2.2.0...v2.2.1) (2026-12-04)
 
 ### Build

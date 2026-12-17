@@ -34,4 +34,8 @@
 # WorkManager instantiates workers by class name.
 -keep class com.pqvault.app.sync.VaultSyncWorker { *; }
 
+# Created by reflection as well. The library rules keep the classes, not their constructors.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
+
 -dontwarn org.slf4j.**

@@ -43,9 +43,9 @@ The `CredentialSourceStorage` is an interface that defines the behavior of a dat
 
 ### Development Requirements  
 - **Java**: 21 (for building)
-- **Kotlin**: 2.2.10
-- **Android Gradle Plugin**: 8.12.1
-- **Gradle**: 9.0.0
+- **Kotlin**: 2.4.21
+- **Android Gradle Plugin**: 9.1.1
+- **Gradle**: 9.3.1
 
 ### Build System
 - **Compile SDK**: 35
