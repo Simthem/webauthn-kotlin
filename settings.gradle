@@ -36,8 +36,10 @@ def securityFloor = { DependencyResolveDetails details ->
         details.because("Netty releases before 4.1.139.Final contain multiple 2026 security vulnerabilities")
     }
     // Only the runtime artifacts. protobuf-gradle-plugin shares this group and is
-    // versioned 0.9.x, so a group-wide force would break the build.
+    // versioned 0.9.x, so a group-wide force would break the build. The device test
+    // runner needs 4.28.3, already fixed, so only 3.x requests are raised.
     if (details.requested.group == "com.google.protobuf" &&
+        details.requested.version?.startsWith("3.") &&
         details.requested.name in [
             "protobuf-java", "protobuf-javalite", "protobuf-java-util", "protobuf-kotlin",
         ]) {
@@ -91,6 +93,11 @@ def securityFloor = { DependencyResolveDetails details ->
         details.useVersion(floor("commonsCompressVersion"))
         details.because("commons-compress before 1.26.0 is vulnerable to CVE-2024-25710 and CVE-2024-26308")
     }
+    if (details.requested.group == "org.apache.httpcomponents" &&
+        details.requested.name == "httpclient") {
+        details.useVersion(floor("httpclientVersion"))
+        details.because("httpclient before 4.5.13 is vulnerable to CVE-2020-13956")
+    }
     if (details.requested.group == "org.bitbucket.b_c" &&
         details.requested.name == "jose4j") {
         details.useVersion(floor("jose4jVersion"))
@@ -106,8 +113,15 @@ def securityFloor = { DependencyResolveDetails details ->
 gradle.beforeProject { project ->
     project.buildscript.configurations.configureEach {
         resolutionStrategy.eachDependency(securityFloor)
+        // Optional for JAXB, and vulnerable to CVE-2026-148633.
+        exclude group: "com.sun.xml.fastinfoset", module: "FastInfoset"
     }
     project.configurations.configureEach {
         resolutionStrategy.eachDependency(securityFloor)
+        // The device test runner never parses SDK manifests, the only use of JAXB
+        // (CVE-2026-12603, no fixed release for the javax namespace).
+        if (name.startsWith("_internal-unified-test-platform")) {
+            exclude group: "org.glassfish.jaxb", module: "jaxb-runtime"
+        }
     }
 }

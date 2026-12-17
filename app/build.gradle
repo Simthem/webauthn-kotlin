@@ -17,8 +17,8 @@ android {
         // /e/OS builds. The system-wide credential provider is gated at runtime instead.
         minSdk = androidMinSdk as int
         targetSdk = androidTargetSdk as int
-        versionCode = 13
-        versionName = "2.2.2"
+        versionCode = 14
+        versionName = "2.2.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

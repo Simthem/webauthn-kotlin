@@ -4,6 +4,11 @@
 
 - The Guava floor moves to 33.8.0-jre (from 33.7.2) for CVE-2026-118042. Guava
   only runs on the build host and is not in the APK.
+- The device test runner of AGP 9 no longer brings jaxb-runtime (CVE-2026-12603)
+  or FastInfoset (CVE-2026-148633), which it never uses, and httpclient moves to
+  4.5.14 (CVE-2020-13956). None of them is in the APK.
+- The protobuf floor only raises 3.x requests. It also lowered the 4.28.3 of the
+  device test runner, so `connectedAndroidTest` could not start under AGP 9.
 
 ### Build
 
