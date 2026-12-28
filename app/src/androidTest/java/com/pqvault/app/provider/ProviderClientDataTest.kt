@@ -1,5 +1,6 @@
 package com.pqvault.app.provider
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.credentials.CredentialOption
@@ -60,6 +61,10 @@ class ProviderClientDataTest {
     fun createVault(): Unit = runBlocking {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         assumeFalse("a vault already exists on this device", repository.isInitialised)
+        assumeFalse(
+            "a screen lock makes the sign-in wait for someone to confirm it",
+            context.getSystemService(KeyguardManager::class.java).isDeviceSecure,
+        )
         repository.create("correct horse battery staple".toCharArray())
         created = true
         val registration = SoftwareAuthenticator().makeCredential(

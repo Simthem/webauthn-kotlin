@@ -291,7 +291,7 @@ fun SettingsScreen(
                         )
                     }
                     Switch(
-                        checked = state.biometricsEnrolled,
+                        checked = state.biometricsEnrolled && !state.biometricsNeedRenewal,
                         onCheckedChange = { if (it) onEnableBiometrics() else onDisableBiometrics() },
                         enabled = state.biometricsAvailable,
                     )

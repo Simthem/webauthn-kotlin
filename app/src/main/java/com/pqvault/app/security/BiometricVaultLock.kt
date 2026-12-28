@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentActivity
 import com.pqvault.app.R
 import java.io.File
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -34,6 +35,10 @@ class BiometricVaultLock(private val context: Context) {
     private val wrappedKeyFile: File
         get() = File(context.filesDir, "biometric_unlock.bin")
 
+    /** Present once the Keystore refused the key, until it accepts it again. */
+    private val refusedKeyFile: File
+        get() = File(context.filesDir, "biometric_unlock.refused")
+
     sealed class UnlockResult {
         class Success(val masterKey: ByteArray) : UnlockResult()
 
@@ -43,8 +48,8 @@ class BiometricVaultLock(private val context: Context) {
         /**
          * A new fingerprint was enrolled, so the Keystore permanently invalidated the
          * key. This is intended: someone who adds their own fingerprint to a stolen,
-         * unlocked phone must not inherit vault access. The user re-enrols with the
-         * passphrase.
+         * unlocked phone must not inherit vault access. The user opens the vault with the
+         * passphrase and is then offered to enrol again, see [needsRenewal].
          */
         object InvalidatedByNewBiometric : UnlockResult()
 
@@ -57,11 +62,37 @@ class BiometricVaultLock(private val context: Context) {
         BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) ==
             BiometricManager.BIOMETRIC_SUCCESS
 
-    fun isEnrolled(): Boolean = wrappedKeyFile.exists()
+    fun isEnrolled(): Boolean = wrappedKeyFile.length() > 0
 
+    /**
+     * True when the user turned biometric unlock on but it cannot open the vault any more.
+     * A refused key is tried again first: some devices refuse a valid key once, and an
+     * invalidated one never comes back.
+     */
+    fun needsRenewal(): Boolean = when {
+        !wrappedKeyFile.exists() -> false
+        !isEnrolled() -> true
+        !refusedKeyFile.exists() -> false
+        else -> {
+            val refused = runCatching { decryptionCipher(readWrappedKey().iv) }.getOrNull() == null
+            if (!refused) refusedKeyFile.delete()
+            refused
+        }
+    }
+
+    /** The user no longer wants biometric unlock. */
     fun clearEnrollment() {
         wrappedKeyFile.delete()
-        runCatching { androidKeyStore().deleteEntry(KEY_ALIAS) }
+        refusedKeyFile.delete()
+        deleteKey()
+    }
+
+    /** The wrapped key opens nothing any more, but the user still wants biometric unlock. */
+    fun expireEnrollment() {
+        if (!wrappedKeyFile.exists()) return
+        wrappedKeyFile.writeBytes(ByteArray(0))
+        refusedKeyFile.delete()
+        deleteKey()
     }
 
     /**
@@ -69,6 +100,8 @@ class BiometricVaultLock(private val context: Context) {
      * successful biometric prompt so the key is provably usable before we rely on it.
      */
     suspend fun enroll(activity: FragmentActivity, masterKey: ByteArray): UnlockResult {
+        // The new Keystore key replaces the one an earlier wrap needs.
+        expireEnrollment()
         return try {
             val secretKey = createKeystoreKey()
             val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey) }
@@ -92,36 +125,47 @@ class BiometricVaultLock(private val context: Context) {
 
     /** Prompts for a fingerprint and returns the vault master key on success. */
     suspend fun unlock(activity: FragmentActivity): UnlockResult {
-        if (!wrappedKeyFile.exists()) return UnlockResult.NotEnrolled
+        if (!isEnrolled()) return UnlockResult.NotEnrolled
 
-        val stored = wrappedKeyFile.readBytes()
-        if (stored.size < 2) return UnlockResult.Failed("biometric key file is corrupt")
-        val ivLength = stored[0].toInt() and 0xFF
-        if (stored.size < 1 + ivLength) return UnlockResult.Failed("biometric key file is corrupt")
-        val iv = stored.copyOfRange(1, 1 + ivLength)
-        val ciphertext = stored.copyOfRange(1 + ivLength, stored.size)
-
-        val cipher = try {
-            val key = androidKeyStore().getKey(KEY_ALIAS, null) as? SecretKey
-                ?: return UnlockResult.NotEnrolled
-            Cipher.getInstance(TRANSFORMATION).apply {
-                init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            }
-        } catch (e: KeyPermanentlyInvalidatedException) {
-            clearEnrollment()
+        val (wrapped, cipher) = try {
+            val wrapped = readWrappedKey()
+            wrapped to (decryptionCipher(wrapped.iv) ?: throw KeyPermanentlyInvalidatedException())
+        } catch (_: KeyPermanentlyInvalidatedException) {
+            refusedKeyFile.createNewFile()
             return UnlockResult.InvalidatedByNewBiometric
         } catch (e: Exception) {
+            refusedKeyFile.createNewFile()
             return UnlockResult.Failed(e.message ?: "could not prepare the biometric key")
         }
 
         return when (val auth = prompt(activity, cipher, enrolling = false)) {
             is PromptOutcome.Success -> try {
-                UnlockResult.Success(auth.cipher.doFinal(ciphertext))
+                UnlockResult.Success(auth.cipher.doFinal(wrapped.ciphertext))
+            } catch (_: AEADBadTagException) {
+                expireEnrollment()
+                UnlockResult.Failed("the wrapped vault key failed to decrypt")
             } catch (e: Exception) {
                 UnlockResult.Failed("the wrapped vault key failed to decrypt")
             }
             PromptOutcome.Cancelled -> UnlockResult.Cancelled
             is PromptOutcome.Failed -> UnlockResult.Failed(auth.message)
+        }
+    }
+
+    private class WrappedKey(val iv: ByteArray, val ciphertext: ByteArray)
+
+    private fun readWrappedKey(): WrappedKey {
+        val stored = wrappedKeyFile.readBytes()
+        val ivEnd = 1 + (stored.firstOrNull()?.toInt() ?: 0).and(0xFF)
+        require(ivEnd in 2 until stored.size) { "biometric key file is corrupt" }
+        return WrappedKey(stored.copyOfRange(1, ivEnd), stored.copyOfRange(ivEnd, stored.size))
+    }
+
+    /** Null when the Keystore no longer holds the key. */
+    private fun decryptionCipher(iv: ByteArray): Cipher? {
+        val key = androidKeyStore().getKey(KEY_ALIAS, null) as? SecretKey ?: return null
+        return Cipher.getInstance(TRANSFORMATION).apply {
+            init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
         }
     }
 
@@ -185,6 +229,10 @@ class BiometricVaultLock(private val context: Context) {
         )
         prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
         continuation.invokeOnCancellation { prompt.cancelAuthentication() }
+    }
+
+    private fun deleteKey() {
+        runCatching { androidKeyStore().deleteEntry(KEY_ALIAS) }
     }
 
     private fun androidKeyStore(): KeyStore =

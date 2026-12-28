@@ -16,6 +16,7 @@
 -keep class kotlin.coroutines.intrinsics.IntrinsicsKt* { *; }
 -keep class kotlin.io.FilesKt* { *; }
 -keep class com.pqvault.app.data.VaultRepository { public *; }
+-keep class com.pqvault.app.security.BiometricVaultLock { public *; }
 -keep class com.pqvault.app.data.VaultRepository$Companion { public *; }
 -keep class com.pqvault.core.webauthn.SoftwareAuthenticator { public *; }
 -keep class com.pqvault.core.webauthn.AuthenticatorData { public *; }

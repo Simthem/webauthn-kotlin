@@ -350,7 +350,10 @@ class VaultRepository private constructor(private val context: Context) {
             pinnedSigningKey = current.pinnedSigningKey.takeIf { it.isNotEmpty() }?.let(Base64Url::decode),
             lastSeenVersion = current.localWatermark,
         )
-        applyOpenResult(result, current)
+        applyOpenResult(result, current).also {
+            // The biometric wrap holds a key this vault no longer uses.
+            if (it is UnlockOutcome.WrongPassphrase) BiometricVaultLock(context).expireEnrollment()
+        }
     }
 
     private fun applyOpenResult(
@@ -572,7 +575,7 @@ class VaultRepository private constructor(private val context: Context) {
         writeVaultAtomically(bytes)
         rememberVersion(vault)
         // The biometric wrap holds the retired vault key.
-        BiometricVaultLock(context).clearEnrollment()
+        BiometricVaultLock(context).expireEnrollment()
         val pushed = configured && syncLocked(vault, passphrase) is VaultSyncEngine.Outcome.Written
         RevokeOutcome.Success(vault.exposedEntries().size, pushed)
     }
@@ -792,7 +795,7 @@ class VaultRepository private constructor(private val context: Context) {
                 localVersion = written.version,
             )
         }
-        if (rotated) BiometricVaultLock(context).clearEnrollment()
+        if (rotated) BiometricVaultLock(context).expireEnrollment()
     }
 
     /**

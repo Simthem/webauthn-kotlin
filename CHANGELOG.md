@@ -1,3 +1,29 @@
+## [2.2.4](https://github.com/Simthem/webauthn-kotlin/compare/v2.2.3...v2.2.4) (2026-12-28)
+
+### Security
+
+- The security floors now cover Android lint, which resolves its own classpath
+  and still used old Bouncy Castle, Guava, ASM, commons-compress and httpclient
+  versions, and FastInfoset (CVE-2026-148633). Lint only runs on the build host.
+- The Netty floor moves to 4.1.142.Final (from 4.1.139) and fixes 13
+  vulnerabilities including an improper certificate validation
+  (CVE-2026-147404, CVE-2026-147405, CVE-2026-147407,
+  CVE-2026-147409, CVE-2026-147416, CVE-2026-147418 to CVE-2026-147420,
+  CVE-2026-147423, CVE-2026-147424, CVE-2026-147426, CVE-2026-147427 and
+  CVE-2026-147431). Netty only runs in the device test runner of
+  the build host and is not in the APK.
+
+### Bug fixes
+
+- Biometric unlock no longer turns itself off. A single refusal by the Android
+  Keystore, or new vault keys after a device revocation, erased the setting: the
+  passphrase was asked for and the option had to be found again in the settings.
+  The choice is now kept. A refused key is tried again, and when it is really
+  lost the app offers to turn biometric unlock back on once the passphrase has
+  opened the vault. An added fingerprint still invalidates the key.
+- A fingerprint accepted for a vault whose keys have changed now says so instead
+  of leaving the unlock screen without a word.
+
 ## [2.2.3](https://github.com/Simthem/webauthn-kotlin/compare/v2.2.2...v2.2.3) (2026-12-17)
 
 ### Security

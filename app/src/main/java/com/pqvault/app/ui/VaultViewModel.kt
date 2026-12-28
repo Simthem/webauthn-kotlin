@@ -82,6 +82,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val securityAlertRecoverable: Boolean = false,
         val biometricsAvailable: Boolean = false,
         val biometricsEnrolled: Boolean = false,
+        /** Biometric unlock is wanted but its key is unusable. */
+        val biometricsNeedRenewal: Boolean = false,
+        val biometricRenewalPostponed: Boolean = false,
         val deviceEnrolled: Boolean = false,
         val devices: List<DeviceRow> = emptyList(),
         val browsers: List<InstalledBrowsers.Browser> = emptyList(),
@@ -168,6 +171,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     else -> Screen.Vault
                 },
                 entries = repository.allEntries().sortedBy { entry -> entry.rpId },
+                biometricRenewalPostponed = it.biometricRenewalPostponed && repository.isUnlocked,
             )
         }
 
@@ -179,6 +183,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     settings = settings,
                     biometricsAvailable = biometrics.isAvailable(),
                     biometricsEnrolled = biometrics.isEnrolled(),
+                    biometricsNeedRenewal = biometrics.needsRenewal(),
                     thisDeviceId = repository.thisDeviceId(),
                     browsers = InstalledBrowsers.detect(getApplication()),
                     trustedBrowsers = InstalledBrowsers.packagesIn(settings.privilegedBrowserAllowlist),
@@ -189,6 +194,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     settings = environment.settings,
                     biometricsAvailable = environment.biometricsAvailable,
                     biometricsEnrolled = environment.biometricsEnrolled,
+                    biometricsNeedRenewal = environment.biometricsNeedRenewal,
                     deviceEnrolled = environment.thisDeviceId?.let { id -> id in enrolledDevices } ?: false,
                     devices = deviceRecords.map { record ->
                         DeviceRow(record.deviceId, record.label, record.deviceId == environment.thisDeviceId)
@@ -205,6 +211,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val settings: SecureSettings.Settings,
         val biometricsAvailable: Boolean,
         val biometricsEnrolled: Boolean,
+        val biometricsNeedRenewal: Boolean,
         val thisDeviceId: String?,
         val browsers: List<InstalledBrowsers.Browser>,
         val trustedBrowsers: Set<String>,
@@ -887,11 +894,23 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(busy = true, error = null) }
             when (val result = biometrics.unlock(activity)) {
                 is BiometricVaultLock.UnlockResult.Success -> {
-                    repository.unlockWithMasterKey(result.masterKey)
+                    val outcome = repository.unlockWithMasterKey(result.masterKey)
                     result.masterKey.fill(0)
-                    _state.update { it.copy(busy = false) }
+                    _state.update {
+                        when (outcome) {
+                            is VaultRepository.UnlockOutcome.WrongPassphrase ->
+                                it.copy(busy = false, error = string(R.string.biometric_outdated))
+                            is VaultRepository.UnlockOutcome.Untrusted ->
+                                it.copy(
+                                    busy = false,
+                                    securityAlert = outcome.reason,
+                                    securityAlertRecoverable = false,
+                                )
+                            else -> it.copy(busy = false)
+                        }
+                    }
                     refresh()
-                    resumePendingFidoCode()
+                    if (outcome is VaultRepository.UnlockOutcome.Success) resumePendingFidoCode()
                 }
                 is BiometricVaultLock.UnlockResult.InvalidatedByNewBiometric ->
                     _state.update {
@@ -916,6 +935,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(error = string(R.string.unlock_first)) }
             return
         }
+        // One prompt at a time: a cancelled one leaves the offer for the next unlock.
+        postponeBiometricRenewal()
         viewModelScope.launch {
             try {
                 when (val result = biometrics.enroll(activity, masterKey)) {
@@ -924,9 +945,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         _state.update { it.copy(message = string(R.string.biometric_enabled)) }
                         refresh()
                     }
-                    is BiometricVaultLock.UnlockResult.Cancelled -> Unit
-                    is BiometricVaultLock.UnlockResult.Failed ->
+                    is BiometricVaultLock.UnlockResult.Cancelled -> refresh()
+                    is BiometricVaultLock.UnlockResult.Failed -> {
                         _state.update { it.copy(error = result.message) }
+                        refresh()
+                    }
                     else -> Unit
                 }
             } finally {
@@ -935,6 +958,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 masterKey.fill(0)
             }
         }
+    }
+
+    /** Asked again after the next unlock. */
+    fun postponeBiometricRenewal() {
+        _state.update { it.copy(biometricRenewalPostponed = true) }
     }
 
     fun disableBiometrics() {

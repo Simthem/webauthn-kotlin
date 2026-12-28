@@ -387,8 +387,9 @@ Two consequences worth knowing:
 
 - Enrolling a new fingerprint in Android **permanently invalidates** that key. This is
   intended: someone who adds their finger to your stolen phone must not inherit your
-  vault. The app will say so and ask for your passphrase, after which you can turn the
-  option back on.
+  vault. The app will say so and ask for your passphrase. Once the vault is open, it offers
+  to turn the option back on, without a detour through the settings. If you did not add a
+  fingerprint, check the ones registered in Android first.
 - The option stays greyed out if no fingerprint is enrolled in Android, or if the hardware
   does not provide a class-3 sensor.
 
@@ -449,7 +450,8 @@ other devices take the new keys over on their next sync, so sync them soon.
 The revoked device still holds every credential it had synced, so each one is marked
 **Exposed, replace it**: create a new passkey at each site and delete the old one, remove
 exposed SSH keys from `authorized_keys`, and revoke the WebDAV app password the device used.
-Biometric unlock has to be turned on again afterwards on each device.
+On each device that used biometric unlock, the app offers to turn it back on the next time
+the vault is opened with the passphrase.
 
 ## Background sync
 
@@ -594,8 +596,9 @@ No fingerprint is enrolled in Android, or the sensor is not class 3. Enrol a fin
 the system settings first.
 
 **Biometric unlock stopped working.**
-A new fingerprint was enrolled, which invalidates the key by design. Open the vault with
-your passphrase, then turn the option back on.
+A new fingerprint was enrolled, which invalidates the key by design, or a device was revoked,
+which replaces the vault keys. Open the vault with your passphrase and accept the offer to
+turn biometric unlock back on. An app update does not affect it.
 
 **The build stops with "Cannot find a Java installation matching languageVersion=21".**
 No JDK 21 is installed where Gradle looks. See [Requirements](#requirements).
@@ -714,8 +717,9 @@ verification.
 The Linux provider in `desktop/` is built and tested on its own, see
 [its README](desktop/README.md#tests).
 
-Not covered automatically: the idle lock and the biometric path, both of which need a
-`Context` and the Android Keystore.
+`BiometricRenewalTest` runs on a device and covers what happens to biometric unlock when its
+key is refused or replaced. Not covered automatically: the idle lock and the fingerprint
+prompt itself.
 
 ### End-to-end testing on an emulator
 
@@ -779,11 +783,9 @@ the install.
 - **Nextcloud round-trips are exercised by hand, not by CI.** The engine is covered by
   tests against a simulated server, including concurrent writes, replayed versions and a
   hostile server, but nothing automated talks to a real one.
-- **The idle lock and the biometric path have no automated tests.** Both need an Android
-  `Context` and the Keystore, so covering them means adding Robolectric or an
-  instrumented suite.
-- **Biometrics is only verified at compile time.** The emulator used has no sensor; the
-  availability detection does behave correctly.
+- **The idle lock and the fingerprint prompt have no automated tests.** The prompt was
+  exercised by hand on an emulator with a simulated sensor: unlock, app update, added
+  fingerprint and renewal.
 - **Attestation is `none`.** A self-hosted vault has no manufacturer certificate chain to
   present. Sites that demand verifiable attestation will refuse the app, which is the
   correct behaviour. SSH keys carry a self-signed statement instead, because OpenSSH

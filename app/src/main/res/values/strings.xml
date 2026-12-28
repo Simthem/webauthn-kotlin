@@ -186,7 +186,12 @@
     <string name="biometric_enabled">Biometric unlock enabled.</string>
     <string name="biometric_disabled">Biometric unlock disabled.</string>
     <string name="biometric_not_configured">Biometric unlock is not set up.</string>
-    <string name="biometric_invalidated">A new fingerprint was enrolled, so the biometric key was invalidated. Use your passphrase, then turn it back on.</string>
+    <string name="biometric_invalidated">Android refused the biometric key, usually because a fingerprint was added. Use your passphrase, you can then turn it back on.</string>
+    <string name="biometric_outdated">The vault keys have changed. Use your passphrase, you can then turn biometric unlock back on.</string>
+    <string name="biometric_renewal_title">Turn biometric unlock back on?</string>
+    <string name="biometric_renewal_body">Its key no longer works: a fingerprint was added on this phone, or the vault keys have changed. If you did not add a fingerprint, check the ones registered in the Android settings first.</string>
+    <string name="biometric_renewal_confirm">Turn back on</string>
+    <string name="biometric_renewal_disable">Stop using it</string>
     <string name="settings_saved">Settings saved.</string>
     <string name="device_enrolled_message">Device enrolled: background sync is now possible.</string>
     <string name="sync_uploaded">Vault uploaded.</string>

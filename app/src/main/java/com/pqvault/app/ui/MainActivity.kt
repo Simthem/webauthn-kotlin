@@ -165,6 +165,9 @@ class MainActivity : AppCompatActivity() {
                             onDismissSecurityAlert = model::dismissSecurityAlert,
                             onCopySshKey = { id -> model.sshPublicKey(id)?.let(::copySshPublicKey) },
                             onExportSshKey = { id -> model.beginSshKeyExport(id)?.let(sshKeyFilePicker::launch) },
+                            onRenewBiometrics = { model.enableBiometrics(this@MainActivity) },
+                            onPostponeBiometricRenewal = model::postponeBiometricRenewal,
+                            onDisableBiometrics = model::disableBiometrics,
                         )
 
                         VaultViewModel.Screen.Settings -> SettingsScreen(

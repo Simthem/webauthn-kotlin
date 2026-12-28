@@ -185,7 +185,12 @@
     <string name="biometric_enabled">Déverrouillage biométrique activé.</string>
     <string name="biometric_disabled">Déverrouillage biométrique désactivé.</string>
     <string name="biometric_not_configured">Le déverrouillage biométrique n\'est pas configuré.</string>
-    <string name="biometric_invalidated">Une nouvelle empreinte a été enregistrée : la clé biométrique a été invalidée. Utilisez votre phrase secrète, puis réactivez-la.</string>
+    <string name="biometric_invalidated">Android a refusé la clé biométrique, en général après l\'ajout d\'une empreinte. Utilisez votre phrase secrète, vous pourrez ensuite la réactiver.</string>
+    <string name="biometric_outdated">Les clés du coffre ont changé. Utilisez votre phrase secrète, vous pourrez ensuite réactiver l\'empreinte.</string>
+    <string name="biometric_renewal_title">Réactiver le déverrouillage biométrique ?</string>
+    <string name="biometric_renewal_body">Sa clé ne fonctionne plus : une empreinte a été ajoutée sur ce téléphone, ou les clés du coffre ont changé. Si vous n\'avez pas ajouté d\'empreinte, vérifiez d\'abord celles enregistrées dans les réglages Android.</string>
+    <string name="biometric_renewal_confirm">Réactiver</string>
+    <string name="biometric_renewal_disable">Ne plus l\'utiliser</string>
     <string name="settings_saved">Réglages enregistrés.</string>
     <string name="device_enrolled_message">Appareil enrôlé : la synchronisation en arrière-plan est possible.</string>
     <string name="sync_uploaded">Coffre envoyé.</string>

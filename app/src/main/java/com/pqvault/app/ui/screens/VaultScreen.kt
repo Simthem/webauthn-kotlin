@@ -62,7 +62,18 @@ fun VaultScreen(
     onDismissSecurityAlert: () -> Unit,
     onCopySshKey: (String) -> Unit,
     onExportSshKey: (String) -> Unit,
+    onRenewBiometrics: () -> Unit,
+    onPostponeBiometricRenewal: () -> Unit,
+    onDisableBiometrics: () -> Unit,
 ) {
+    if (state.biometricsNeedRenewal && state.biometricsAvailable && !state.biometricRenewalPostponed) {
+        BiometricRenewalDialog(
+            onRenew = onRenewBiometrics,
+            onPostpone = onPostponeBiometricRenewal,
+            onDisable = onDisableBiometrics,
+        )
+    }
+
     state.pendingDeletion?.let { entry ->
         DeleteConfirmationDialog(
             entry = entry,
@@ -293,6 +304,29 @@ private fun DeleteConfirmationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+/**
+ * Offered rather than done silently: the key also dies when someone adds a fingerprint,
+ * and only the owner can tell whether that was them.
+ */
+@Composable
+private fun BiometricRenewalDialog(
+    onRenew: () -> Unit,
+    onPostpone: () -> Unit,
+    onDisable: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onPostpone,
+        title = { Text(stringResource(R.string.biometric_renewal_title)) },
+        text = { Text(stringResource(R.string.biometric_renewal_body)) },
+        confirmButton = {
+            TextButton(onClick = onRenew) { Text(stringResource(R.string.biometric_renewal_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDisable) { Text(stringResource(R.string.biometric_renewal_disable)) }
         },
     )
 }
